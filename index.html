@@ -1,0 +1,1097 @@
+﻿<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=37688859-ca85-4a1a-84a4-6661ed21af7c
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kapitan TUHOG | San Jose del Monte</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,900&amp;family=Open+Sans:wght@300;400;600;700&amp;family=DM+Sans:wght@300;400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/all.min.css">
+  <link rel="stylesheet" href="css/leaflet.css">
+  <style>
+    :root {
+      --bg:         hsl(10,18%,5%);
+      --bg2:        hsl(10,15%,8%);
+      --bg3:        hsl(10,12%,10%);
+      --fg:         hsl(40,20%,95%);
+      --primary:    hsl(22,100%,52%);
+      --primary-dk: hsl(10,100%,38%);
+      --primary-fg: hsl(10,18%,5%);
+      --muted-fg:   hsl(25,12%,62%);
+      --border:     hsla(22,100%,52%,0.12);
+      --font-heading: 'Bebas Neue', serif;
+      --font-serif:   'Playfair Display', serif;
+      --font-body:    'Open Sans', sans-serif;
+      --topbar-h: 40px;
+      --navbar-h: 68px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { 
+      scroll-behavior: smooth; 
+      scrollbar-gutter: stable;
+    }
+
+    /* FIX 3: user-select none on mobile to prevent highlight boxes on tap */
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+    }
+    @media (max-width: 768px) {
+      body, body * {
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      /* Allow text selection in inputs and textareas */
+      input, textarea {
+        -webkit-user-select: text !important;
+        user-select: text !important;
+      }
+    }
+
+    h1,h2,h3,h4,h5,h6 { font-family: var(--font-heading); }
+    a { text-decoration: none; color: inherit; }
+    img { display: block; }
+
+    #chatHint { z-index: 100000; }
+
+    .section-eyebrow {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-size: 0.68rem; font-weight: 700; letter-spacing: 0.28em;
+      text-transform: uppercase; color: var(--primary); margin-bottom: 16px;
+    }
+    .section-eyebrow::before, .section-eyebrow::after { content: ''; display: block; width: 28px; height: 2px; background: var(--primary); }
+    .section-title { font-family: var(--font-heading); font-size: clamp(2.4rem, 4.5vw, 3.8rem); line-height: 0.96; letter-spacing: 0.04em; text-transform: uppercase; }
+    .section-title em { font-style: italic; font-family: var(--font-serif); color: var(--primary); font-size: 0.88em; }
+    .divider { width: 60px; height: 3px; background: var(--primary); margin: 18px 0 24px; }
+    .btn-primary { background: var(--primary); color: var(--primary-fg); font-family: var(--font-heading); font-size: 0.95rem; letter-spacing: 0.20em; text-transform: uppercase; padding: 15px 40px; border: none; cursor: pointer; transition: 0.2s; clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%); display: inline-block; }
+    .btn-primary:hover { opacity: 0.88; transform: translateY(-2px); }
+    .btn-outline { background: transparent; color: var(--primary); font-family: var(--font-heading); font-size: 0.95rem; letter-spacing: 0.20em; text-transform: uppercase; padding: 14px 40px; border: 1.5px solid var(--primary); cursor: pointer; transition: 0.2s; clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%); display: inline-block; }
+    .btn-outline:hover { background: var(--primary); color: var(--primary-fg); }
+
+    /* TOP BAR */
+    .topbar { background: hsl(10,22%,4%); border-bottom: 1px solid var(--border); padding: 0 80px; height: var(--topbar-h); display: flex; align-items: center; justify-content: space-between; font-size: 0.72rem; color: var(--muted-fg); position: fixed; top: 0; left: 0; right: 0; z-index: 200; transition: opacity 0.3s, transform 0.3s; }
+    .topbar.hidden { opacity: 0; transform: translateY(-100%); pointer-events: none; }
+    .topbar-left { display: flex; align-items: center; gap: 24px; }
+    .topbar-item { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+    .topbar-item svg { width: 13px; height: 13px; color: var(--primary); flex-shrink: 0; }
+    .topbar-item span { color: var(--fg); }
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+    .topbar-social { width: 26px; height: 26px; background: var(--bg3); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; text-decoration: none; }
+    .topbar-social:hover { background: var(--primary); border-color: var(--primary); }
+    .topbar-social i { font-size: 11px; color: var(--muted-fg); transition: color 0.2s; }
+    .topbar-social:hover i { color: var(--primary-fg); }
+
+    /* NAVBAR */
+    .navbar { position: fixed; top: var(--topbar-h); left: 0; right: 0; z-index: 9999; display: flex; align-items: center; justify-content: space-between; padding: 0 80px; height: var(--navbar-h); background: hsla(10,18%,5%,0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); transition: top 0.35s cubic-bezier(0.4,0,0.2,1), background 0.3s; }
+    .nav-links { position: absolute; left: 50%; transform: translateX(-50%); }
+    .navbar.topbar-gone { top: 0; background: hsla(10,18%,4%,0.98); }
+    .brand { display: flex; align-items: center; gap: 10px; z-index: 2; }
+    .brand-icon { width: 26px; height: 26px; color: var(--primary); }
+    .brand-name { font-family: var(--font-heading); font-size: 1.8rem; letter-spacing: 0.15em; color: var(--primary); }
+    .nav-links { display: flex; align-items: center; gap: 4px; list-style: none; }
+    .nav-links a { font-weight: 600; font-size: 0.70rem; letter-spacing: 0.18em; text-transform: uppercase; color: hsla(30,10%,80%,0.70); padding: 6px 12px; transition: color 0.2s; }
+    .nav-links a:hover, .nav-links a.active { color: var(--primary); }
+    .btn-nav-cta { background: var(--primary); color: var(--primary-fg); font-family: var(--font-heading); font-size: 0.82rem; letter-spacing: 0.16em; text-transform: uppercase; padding: 11px 26px; border: none; cursor: pointer; margin-left: 10px; transition: 0.2s; clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%); display: inline-block; }
+    .btn-nav-cta:hover { opacity: 0.88; transform: scale(1.03); }
+    .burger { display: none; flex-direction: column; justify-content: center; gap: 5px; width: 38px; height: 38px; background: transparent; border: 1px solid var(--border); cursor: pointer; padding: 8px; z-index: 2; transition: border-color 0.2s; }
+    .burger:hover { border-color: var(--primary); }
+    .burger span { display: block; height: 2px; background: var(--fg); border-radius: 2px; transition: 0.3s; transform-origin: center; }
+    .burger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .burger.open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+    .burger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+    .mobile-nav { display: none; position: fixed; top: var(--navbar-h); left: 0; right: 0; background: hsla(10,18%,5%,0.98); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); z-index: 198; flex-direction: column; padding: 24px 24px 32px; gap: 6px; transform: translateY(-10px); opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s; }
+    .mobile-nav.open { display: flex; opacity: 1; transform: translateY(0); pointer-events: all; }
+    .mobile-nav a { font-family: var(--font-heading); font-size: 1.5rem; letter-spacing: 0.12em; color: hsla(30,10%,80%,0.80); padding: 10px 0; border-bottom: 1px solid var(--border); transition: color 0.2s; }
+    .mobile-nav a:hover { color: var(--primary); }
+    .mobile-nav .mobile-cta { margin-top: 16px; background: var(--primary); color: var(--primary-fg); font-family: var(--font-heading); font-size: 1rem; letter-spacing: 0.20em; text-transform: uppercase; padding: 16px; text-align: center; clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%); border: none; cursor: pointer; }
+    .mobile-topbar-info { display: none; flex-direction: column; gap: 10px; padding: 16px 0 6px; border-top: 1px solid var(--border); margin-top: 6px; }
+    .mobile-topbar-info .topbar-item { font-size: 0.75rem; }
+    .mobile-topbar-info .topbar-right { justify-content: flex-start; padding-top: 4px; }
+
+    /* HERO */
+    .hero { position: relative; width: 100%; min-height: 100vh; overflow: hidden; display: flex; flex-direction: column; padding-top: calc(var(--topbar-h) + var(--navbar-h)); }
+    .hero-bg { position: absolute; inset: 0; z-index: 0; }
+    .hero-bg img { width: 100%; height: 100%; object-fit: cover; filter: saturate(0.2) brightness(0.18); }
+    .hero-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, hsla(10,80%,6%,0.96) 0%, hsla(10,60%,10%,0.80) 44%, hsla(22,90%,18%,0.35) 65%, transparent 100%); }
+    .hero-bg::before { content: ''; position: absolute; bottom: -40px; left: 0; right: 0; height: 240px; background: radial-gradient(ellipse 80% 100% at 50% 100%, hsla(18,100%,42%,0.30) 0%, transparent 70%); z-index: 1; }
+    #fire-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+    .hero-body { position: relative; z-index: 10; flex: 1; display: flex; align-items: center; padding: 40px 80px 60px; gap: 40px; }
+    .hero-left { flex: 1; max-width: 580px; animation: fadeInUp 0.9s ease-out forwards; }
+    .hero-eyebrow-tag { display: inline-flex; align-items: center; gap: 10px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.28em; text-transform: uppercase; color: var(--primary); margin-bottom: 16px; }
+    .hero-eyebrow-tag::before, .hero-eyebrow-tag::after { content: ''; display: block; width: 28px; height: 2px; background: var(--primary); }
+    .hero-h1 { font-family: var(--font-heading); font-weight: 400; font-size: clamp(2.2rem, 4.5vw, 4.2rem); line-height: 0.95; letter-spacing: 0.04em; text-transform: uppercase; }
+    .hero-h1 .line-plain { display: block; color: var(--fg); }
+    .hero-h1 .line-fire { display: block; font-style: italic; font-family: var(--font-serif); color: var(--primary); font-size: 1.10em; line-height: 0.90; text-shadow: 0 0 30px hsla(22,100%,60%,0.55), 0 0 60px hsla(10,100%,40%,0.30); letter-spacing: 0.02em; }
+    .hero-h1 .line-accent { display: block; font-size: 0.62em; color: hsla(40,20%,95%,0.60); letter-spacing: 0.14em; margin-top: 8px; line-height: 1.3; }
+    .hero-p { margin-top: 20px; max-width: 480px; font-size: 0.85rem; color: var(--muted-fg); line-height: 1.75; border-left: 2px solid var(--primary); padding-left: 14px; }
+    .hero-cta { margin-top: 28px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .hero-right { flex: 1; display: flex; justify-content: center; align-items: center; position: relative; min-height: 420px; }
+    .food-ring { position: absolute; width: clamp(260px, 36vw, 480px); height: clamp(260px, 36vw, 480px); border: 1.5px solid hsla(22,100%,52%,0.20); border-radius: 50%; animation: spinSlow 60s linear infinite; pointer-events: none; }
+    .food-ring::before { content: ''; position: absolute; inset: 12px; border: 1px dashed hsla(22,100%,52%,0.10); border-radius: 50%; }
+    .food-circle { width: clamp(270px, 40vw, 560px); height: clamp(270px, 40vw, 560px); border-radius: 50%; position: relative; z-index: 2; overflow: hidden; flex-shrink: 0; }
+    .food-img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; animation: spinSlow 40s linear infinite; filter: contrast(1.1) saturate(1.3) brightness(0.88); box-shadow: 0 0 55px hsla(18,100%,38%,0.50), 0 0 110px hsla(18,100%,28%,0.28); }
+
+    /* ABOUT */
+    .about { background: var(--bg2); padding: 100px 80px; display: flex; align-items: center; gap: 80px; }
+    .about-img-wrap { flex: 1; position: relative; max-width: 500px; min-height: 520px; }
+    .about-badge { position: absolute; top: -20px; left: -20px; width: 100px; height: 100px; background: var(--primary); display: flex; flex-direction: column; align-items: center; justify-content: center; clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%); z-index: 10; }
+    .about-badge-num { font-family: var(--font-heading); font-size: 2rem; color: var(--primary-fg); line-height: 1; }
+    .about-badge-label { font-size: 0.58rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--primary-fg); text-align: center; }
+    .about-img-main { position: absolute; top: 0; left: 0; width: 62%; height: 100%; object-fit: cover; filter: contrast(1.05) saturate(1.2) brightness(0.85); z-index: 2; }
+    .about-img-secondary { position: absolute; top: 80px; right: 0; width: 44%; height: 65%; object-fit: cover; border: 4px solid var(--bg2); filter: contrast(1.05) saturate(1.3) brightness(0.90); z-index: 3; }
+    .about-img-tertiary { position: absolute; bottom: 0; right: 0; width: 44%; height: 28%; object-fit: cover; border: 4px solid var(--bg2); filter: contrast(1.05) saturate(1.3); z-index: 4; }
+    .about-img-bar { position: absolute; bottom: 0; left: 0; width: 62%; height: 5px; background: var(--primary); z-index: 5; }
+    .about-content { flex: 1; }
+    .about-content p { font-size: 0.88rem; color: var(--muted-fg); line-height: 1.85; margin-bottom: 14px; }
+
+    /* GALLERY */
+    .gallery { padding: 100px 80px; background: var(--bg); }
+    .gallery-head { text-align: center; margin-bottom: 60px; }
+    .gallery-head .divider { margin: 18px auto 24px; }
+    .gallery-carousel-wrap { position: relative; }
+    .gallery-track-outer { overflow: hidden; }
+    .gallery-track { display: grid; grid-template-columns: repeat(6, calc(33.333% - 11px)); gap: 16px; transition: transform 0.5s cubic-bezier(0.4,0,0.2,1); will-change: transform; }
+    .gallery-item { position: relative; overflow: hidden; aspect-ratio: 4/3; cursor: pointer; }
+    .gallery-item img { width: 100%; height: 100%; object-fit: cover; filter: saturate(1.1) brightness(0.85); transition: transform 0.5s ease, filter 0.4s ease; }
+    .gallery-item:hover img { transform: scale(1.06); filter: saturate(1.4) brightness(1); }
+    .gallery-item-overlay { position: absolute; inset: 0; background: linear-gradient(to top, hsla(10,80%,6%,0.70) 0%, transparent 55%); opacity: 0; transition: opacity 0.3s; display: flex; align-items: flex-end; padding: 18px; }
+    .gallery-item:hover .gallery-item-overlay { opacity: 1; }
+    .gallery-item-label { font-family: var(--font-heading); font-size: 1rem; letter-spacing: 0.1em; color: var(--fg); }
+    .gallery-item-zoom { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.7); opacity: 0; transition: opacity 0.3s, transform 0.3s; background: hsla(10,18%,5%,0.65); border-radius: 50%; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
+    .gallery-item-zoom svg { width: 22px; height: 22px; color: var(--primary); }
+    .gallery-item:hover .gallery-item-zoom { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .gallery-btn { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; background: var(--primary); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10; transition: 0.2s; clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%); }
+    .gallery-btn:hover { background: var(--primary-dk); }
+    .gallery-btn svg { width: 20px; height: 20px; color: var(--primary-fg); }
+    .gallery-btn-prev { left: -24px; }
+    .gallery-btn-next { right: -24px; }
+    .gallery-btn:disabled { opacity: 0.3; cursor: default; }
+    .gallery-dots { display: flex; justify-content: center; gap: 8px; margin-top: 28px; }
+    .gallery-dot { width: 28px; height: 3px; background: var(--border); border: none; cursor: pointer; transition: 0.2s; padding: 0; }
+    .gallery-dot.active { background: var(--primary); width: 44px; }
+
+    /* LIGHTBOX */
+    .lightbox { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; background: hsla(10,18%,3%,0.96); opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+    .lightbox.open { opacity: 1; pointer-events: all; }
+    .lightbox-inner { position: relative; max-width: 90vw; max-height: 88vh; display: flex; align-items: center; justify-content: center; }
+    .lightbox-img { max-width: 90vw; max-height: 85vh; width: auto; height: auto; object-fit: contain; border: 1px solid var(--border); box-shadow: 0 0 80px hsla(18,100%,30%,0.35); transform: scale(0.92); transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1); display: block; }
+    .lightbox.open .lightbox-img { transform: scale(1); }
+    .lightbox-close { position: fixed; top: 20px; right: 24px; width: 44px; height: 44px; background: var(--bg3); border: 1.5px solid var(--border); border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s, border-color 0.2s; z-index: 10; }
+    .lightbox-close:hover { background: var(--primary); border-color: var(--primary); }
+    .lightbox-close svg { width: 18px; height: 18px; color: var(--fg); }
+    .lightbox-close:hover svg { color: var(--primary-fg); }
+    .lightbox-label { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); font-family: var(--font-heading); font-size: 1rem; letter-spacing: 0.14em; color: var(--muted-fg); background: var(--bg3); border: 1px solid var(--border); padding: 8px 22px; white-space: nowrap; }
+    .lightbox-nav { position: fixed; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; background: var(--bg3); border: 1.5px solid var(--border); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s, border-color 0.2s; z-index: 10; clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%); }
+    .lightbox-nav:hover { background: var(--primary); border-color: var(--primary); }
+    .lightbox-nav svg { width: 20px; height: 20px; color: var(--fg); }
+    .lightbox-nav:hover svg { color: var(--primary-fg); }
+    .lightbox-prev { left: 20px; }
+    .lightbox-next { right: 20px; }
+
+    /* MENU */
+    .menu { background: var(--bg2); padding: 100px 80px; }
+    .menu-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 48px; gap: 20px; }
+    .menu-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+    .menu-tab { background: transparent; color: var(--muted-fg); font-family: var(--font-heading); font-size: 0.88rem; letter-spacing: 0.14em; text-transform: uppercase; padding: 10px 24px; border: 1px solid var(--border); cursor: pointer; transition: 0.2s; }
+    .menu-tab.active, .menu-tab:hover { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .menu-carousel-wrap { position: relative; }
+    .menu-track-outer { overflow: hidden; }
+    .menu-grid { display: grid; gap: 24px; grid-template-columns: repeat(3, 1fr); }
+    .menu-card { background: var(--bg3); overflow: hidden; position: relative; transition: transform 0.3s, opacity 0.3s; }
+    .menu-card.hidden-item { display: none; }
+    .menu-card:hover { transform: translateY(-6px); }
+    .menu-card-img { width: 100%; height: 220px; object-fit: cover; filter: saturate(1.2) brightness(0.88); transition: 0.4s; }
+    .menu-card:hover .menu-card-img { filter: saturate(1.4) brightness(0.95); }
+    .menu-card-tag { position: absolute; top: 14px; right: 14px; background: var(--primary); color: var(--primary-fg); font-family: var(--font-heading); font-size: 0.72rem; letter-spacing: 0.14em; padding: 5px 14px; clip-path: polygon(4px 0%, 100% 0%, calc(100% - 4px) 100%, 0% 100%); }
+    .menu-card-body { padding: 20px 22px 24px; }
+    .menu-card-body h4 { font-family: var(--font-heading); font-size: 1.28rem; letter-spacing: 0.06em; margin-bottom: 6px; }
+    .menu-card-body p { font-size: 0.80rem; color: var(--muted-fg); line-height: 1.65; margin-bottom: 14px; }
+    .menu-card-footer { display: flex; justify-content: space-between; align-items: center; }
+    .menu-price { font-family: var(--font-heading); font-size: 1.5rem; color: var(--primary); letter-spacing: 0.06em; }
+    .menu-order-btn { background: transparent; color: var(--primary); font-family: var(--font-heading); font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; padding: 8px 18px; border: 1px solid var(--primary); cursor: pointer; transition: 0.2s; clip-path: polygon(4px 0%, 100% 0%, calc(100% - 4px) 100%, 0% 100%); }
+    .menu-order-btn:hover { background: var(--primary); color: var(--primary-fg); }
+    .menu-nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 36px; }
+    .menu-nav-btn { width: 44px; height: 44px; background: transparent; border: 1.5px solid var(--primary); color: var(--primary); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; border-radius: 50%; }
+    .menu-nav-btn:hover { background: var(--primary); color: var(--primary-fg); }
+    .menu-nav-btn:disabled { opacity: 0.25; cursor: default; }
+    .menu-nav-btn svg { width: 18px; height: 18px; }
+    .menu-nav-counter { font-family: var(--font-heading); font-size: 1rem; letter-spacing: 0.12em; color: var(--muted-fg); min-width: 60px; text-align: center; }
+    .menu-nav-counter span { color: var(--primary); }
+
+    /* TESTIMONIALS */
+    .testimonials { padding: 100px 80px; background: var(--bg); }
+    .testi-head { text-align: center; margin-bottom: 60px; }
+    .testi-head .divider { margin: 18px auto 24px; }
+    .testi-carousel-wrap { position: relative; }
+    .testi-track-outer { overflow: hidden; }
+    .testi-track { display: grid; grid-template-columns: repeat(6, calc(33.333% - 11px)); gap: 24px; transition: transform 0.5s cubic-bezier(0.4,0,0.2,1); will-change: transform; }
+    .testi-card { background: var(--bg3); padding: 36px 30px; border-bottom: 2px solid transparent; transition: 0.3s; }
+    .testi-card:hover { border-bottom-color: var(--primary); }
+    .testi-stars { display: flex; gap: 4px; margin-bottom: 18px; }
+    .star { width: 14px; height: 14px; background: var(--primary); clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+    .testi-quote { font-family: var(--font-serif); font-style: italic; font-size: 0.95rem; color: var(--fg); line-height: 1.80; margin-bottom: 24px; opacity: 0.88; }
+    .testi-author { display: flex; align-items: center; gap: 14px; padding-top: 20px; border-top: 1px solid var(--border); }
+    .testi-avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary); }
+    .testi-name { font-family: var(--font-heading); font-size: 1rem; letter-spacing: 0.08em; }
+    .testi-role { font-size: 0.72rem; color: var(--muted-fg); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px; }
+    .testi-nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 40px; }
+    .testi-nav-btn { width: 44px; height: 44px; background: transparent; border: 1.5px solid var(--primary); color: var(--primary); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; border-radius: 50%; }
+    .testi-nav-btn:hover { background: var(--primary); color: var(--primary-fg); }
+    .testi-nav-btn:disabled { opacity: 0.25; cursor: default; }
+    .testi-nav-btn svg { width: 18px; height: 18px; }
+    .testi-dots { display: flex; gap: 8px; }
+    .testi-dot { width: 28px; height: 3px; background: var(--border); border: none; cursor: pointer; transition: 0.2s; padding: 0; }
+    .testi-dot.active { background: var(--primary); width: 44px; }
+
+    /* CONTACT SECTION */
+    .reservation { background: var(--bg2); padding: 100px 80px; }
+    .reservation-inner { max-width: 1100px; margin: 0 auto; display: flex; align-items: flex-start; gap: 80px; }
+    .reservation-left { flex: 1; }
+    .reservation-left p { font-size: 0.88rem; color: var(--muted-fg); line-height: 1.85; margin-bottom: 32px; }
+    .reservation-info { display: flex; flex-direction: column; gap: 16px; }
+    .res-info-item { display: flex; align-items: center; gap: 14px; }
+    .res-info-icon { width: 42px; height: 42px; background: hsla(22,100%,52%,0.12); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .res-info-icon svg { width: 18px; height: 18px; color: var(--primary); }
+    .res-info-label { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted-fg); }
+    .res-info-val { font-size: 0.88rem; color: var(--fg); margin-top: 2px; }
+    .reservation-form-wrap { flex: 1.2; background: var(--bg3); border: 1px solid var(--border); border-radius: 20px; padding: 2rem 2rem 2.5rem; position: relative; overflow: hidden; }
+    .reservation-form-wrap::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--primary); }
+    .res-section-label { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-fg); margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+    .res-section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .res-type-toggle { display: flex; gap: 6px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .res-type-toggle input[type="radio"] { display: none; }
+    .res-type-toggle label { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; font-size: 12px; font-family: 'DM Sans', var(--font-body); font-weight: 600; letter-spacing: 0.04em; border: 1.5px solid var(--border); border-radius: 8px; cursor: pointer; color: var(--muted-fg); background: var(--bg2); transition: all 0.2s ease; white-space: nowrap; user-select: none; }
+    .res-type-toggle label .ct-icon { font-size: 14px; line-height: 1; transition: transform 0.2s ease; }
+    .res-type-toggle label:hover { border-color: hsla(22,100%,52%,0.5); color: var(--fg); background: hsla(22,100%,52%,0.07); }
+    .res-type-toggle input[type="radio"]:checked + label { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); font-weight: 700; box-shadow: 0 4px 14px hsla(22,100%,52%,0.35); }
+    .res-type-toggle input[type="radio"]:checked + label .ct-icon { transform: scale(1.2); }
+    .res-field { margin-bottom: 1rem; }
+    .res-field label { display: block; font-size: 12px; font-weight: 600; font-family: 'DM Sans', var(--font-body); color: var(--muted-fg); margin-bottom: 6px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .res-field label em { color: var(--primary); font-style: normal; margin-left: 2px; }
+    .res-field input, .res-field textarea { width: 100%; padding: 11px 14px; font-size: 14px; font-family: 'DM Sans', var(--font-body); color: var(--fg); background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; outline: none; transition: border-color 0.2s, box-shadow 0.2s; -webkit-user-select: text; user-select: text; }
+    .res-field input::placeholder, .res-field textarea::placeholder { color: hsla(40,20%,95%,0.2); }
+    .res-field input:focus, .res-field textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px hsla(22,100%,52%,0.15); }
+    .res-field textarea { resize: vertical; min-height: 110px; line-height: 1.6; }
+    .res-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .res-submit-btn { width: 100%; padding: 14px; margin-top: 1.25rem; font-family: var(--font-heading); font-size: 1rem; letter-spacing: 0.2em; text-transform: uppercase; background: var(--primary); color: var(--primary-fg); border: none; border-radius: 12px; cursor: pointer; transition: transform 0.15s, opacity 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%); }
+    .res-submit-btn:hover { opacity: 0.88; transform: translateY(-2px); }
+    .res-submit-btn:active { transform: translateY(0); }
+    .res-submit-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    .res-success { display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem 1rem; min-height: 300px; }
+    .res-success.show { display: flex; }
+    .res-success-icon { font-size: 52px; margin-bottom: 1rem; animation: resPop 0.4s cubic-bezier(0.34,1.56,0.64,1) both; }
+    @keyframes resPop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .res-success h3 { font-family: var(--font-heading); font-size: 2rem; letter-spacing: 0.1em; color: var(--fg); margin-bottom: 10px; }
+    .res-success p { font-size: 0.86rem; color: var(--muted-fg); line-height: 1.7; max-width: 280px; }
+    .res-reset-btn { margin-top: 1.5rem; padding: 10px 28px; font-family: var(--font-heading); font-size: 0.88rem; letter-spacing: 0.16em; text-transform: uppercase; background: transparent; color: var(--primary); border: 1.5px solid var(--primary); border-radius: 100px; cursor: pointer; transition: background 0.2s, color 0.2s; }
+    .res-reset-btn:hover { background: var(--primary); color: var(--primary-fg); }
+    @keyframes resSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    /* MAP SECTION */
+    .map-section { background: var(--bg); padding: 100px 80px; }
+    .map-section-head { text-align: center; margin-bottom: 48px; }
+    .map-section-head .divider { margin: 18px auto 0; }
+    .map-wrap { position: relative; border: 1px solid var(--border); overflow: hidden; }
+    #map { width: 100%; height: 460px; background: var(--bg3); }
+    .leaflet-tile-pane { filter: saturate(0.6) brightness(0.65) hue-rotate(10deg); }
+    .leaflet-control-zoom a { background: var(--bg3) !important; color: var(--primary) !important; border-color: var(--border) !important; }
+    .leaflet-control-zoom a:hover { background: var(--primary) !important; color: var(--primary-fg) !important; }
+    .custom-marker { width: 20px; height: 20px; background: var(--primary); border: 3px solid var(--fg); border-radius: 50%; box-shadow: 0 0 0 4px hsla(22,100%,52%,0.30); animation: markerPulse 2s ease-in-out infinite; }
+    @keyframes markerPulse { 0%, 100% { box-shadow: 0 0 0 4px hsla(22,100%,52%,0.30); } 50% { box-shadow: 0 0 0 10px hsla(22,100%,52%,0.08); } }
+    .map-actions { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 28px; flex-wrap: wrap; }
+    .map-action-btn { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-heading); font-size: 0.92rem; letter-spacing: 0.18em; text-transform: uppercase; padding: 14px 32px; border: none; cursor: pointer; transition: 0.2s; clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%); text-decoration: none; }
+    .map-action-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .map-action-btn.primary { background: var(--primary); color: var(--primary-fg); }
+    .map-action-btn.primary:hover { opacity: 0.88; transform: translateY(-2px); }
+    .map-action-btn.outline { background: transparent; color: var(--primary); border: 1.5px solid var(--primary); }
+    .map-action-btn.outline:hover { background: var(--primary); color: var(--primary-fg); }
+    .map-info-strip { display: flex; align-items: center; justify-content: center; gap: 32px; margin-top: 20px; padding: 18px 32px; background: var(--bg2); border: 1px solid var(--border); flex-wrap: wrap; }
+    .map-info-item { display: flex; align-items: center; gap: 10px; font-size: 0.80rem; color: var(--muted-fg); }
+    .map-info-item svg { width: 14px; height: 14px; color: var(--primary); flex-shrink: 0; }
+    .map-info-item span { color: var(--fg); }
+
+    /* FOOTER */
+    .footer { background: hsl(10,22%,4%); padding: 70px 80px 0; border-top: 1px solid var(--border); }
+    .footer-top { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 48px; padding-bottom: 50px; border-bottom: 1px solid var(--border); }
+    .footer-brand .brand-name { font-size: 2rem; display: block; margin-bottom: 14px; }
+    .footer-brand p { font-size: 0.82rem; color: var(--muted-fg); line-height: 1.80; margin-bottom: 24px; }
+    .social-links { display: flex; gap: 10px; }
+    .social-btn { width: 38px; height: 38px; background: var(--bg3); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; text-decoration: none; }
+    .social-btn:hover { background: var(--primary); border-color: var(--primary); }
+    .social-btn i { font-size: 15px; color: var(--fg); transition: color 0.2s; }
+    .social-btn:hover i { color: var(--primary-fg); }
+    .footer-col h4 { font-family: var(--font-heading); font-size: 1.1rem; letter-spacing: 0.14em; margin-bottom: 20px; color: var(--fg); }
+    .footer-links { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .footer-links li { font-size: 0.82rem; color: var(--muted-fg); }
+    .footer-links a { font-size: 0.82rem; color: var(--muted-fg); transition: color 0.2s; }
+    .footer-links a:hover { color: var(--primary); }
+    .footer-hours { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .footer-hours li { display: flex; justify-content: space-between; font-size: 0.80rem; color: var(--muted-fg); padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .footer-hours li span:last-child { color: var(--primary); }
+    .footer-bottom { padding: 24px 0; display: flex; justify-content: space-between; align-items: center; }
+    .footer-copy { font-size: 0.76rem; color: var(--muted-fg); }
+    .footer-copy span { color: var(--primary); }
+
+    /* CHATBOT */
+    .chat-toggle { position: fixed; bottom: 28px; right: 28px; width: 56px; height: 56px; background: var(--primary); border: none; border-radius: 50%; cursor: pointer; z-index: 1000; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 20px hsla(22,100%,40%,0.50); transition: transform 0.25s, opacity 0.25s; }
+    .chat-toggle:hover { transform: scale(1.08); opacity: 0.92; }
+    .chat-toggle .icon-chat { display: flex; align-items: center; justify-content: center; }
+    .chat-toggle .icon-close-fab { display: none; align-items: center; justify-content: center; }
+    .chat-toggle.open .icon-chat { display: none; }
+    .chat-toggle.open .icon-close-fab { display: flex; }
+    .chat-bubble-hint { position: fixed; bottom: 96px; right: 28px; background: var(--bg3); border: 1px solid var(--border); color: var(--fg); font-size: 0.78rem; font-family: var(--font-body); padding: 10px 16px; border-radius: 12px 12px 0 12px; z-index: 999; white-space: nowrap; pointer-events: none; animation: hintPop 0.4s ease-out forwards; box-shadow: 0 4px 16px hsla(10,60%,4%,0.50); }
+    .chat-bubble-hint::after { content: ''; position: absolute; bottom: -8px; right: 18px; width: 0; height: 0; border-left: 8px solid transparent; border-right: 0 solid transparent; border-top: 8px solid var(--bg3); }
+    @keyframes hintPop { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+    .chatbot-window { position: fixed; bottom: 96px; right: 28px; width: 380px; height: 480px; max-height: calc(100vh - 120px); background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; z-index: 1000; display: none; flex-direction: column; overflow: hidden; box-shadow: 0 12px 48px hsla(10,60%,4%,0.75); animation: chatSlideUp 0.28s ease-out; }
+    .chatbot-window.open { display: flex; }
+    @keyframes chatSlideUp { from { opacity:0; transform: translateY(16px); } to { opacity:1; transform: translateY(0); } }
+    .chat-header { background: var(--primary); padding: 0 16px; height: 60px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+    .chat-header-avatar { width: 36px; height: 36px; background: hsla(10,18%,5%,0.25); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .chat-header-avatar svg { width: 18px; height: 18px; color: var(--primary-fg); }
+    .chat-header-info { flex: 1; min-width: 0; }
+    .chat-header-name { font-family: var(--font-heading); font-size: 1rem; letter-spacing: 0.1em; color: var(--primary-fg); line-height: 1; }
+    .chat-header-status { font-size: 0.68rem; color: hsla(10,18%,5%,0.65); margin-top: 3px; }
+    .chat-status-dot { display: inline-block; width: 6px; height: 6px; background: hsl(130,60%,45%); border-radius: 50%; margin-right: 4px; }
+    .chat-close-btn { width: 32px; height: 32px; background: hsla(10,18%,5%,0.20); border: none; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.2s; }
+    .chat-close-btn:hover { background: hsla(10,18%,5%,0.40); }
+    .chat-close-btn svg { width: 14px; height: 14px; color: var(--primary-fg); }
+    .chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth; }
+    .chat-messages::-webkit-scrollbar { width: 4px; }
+    .chat-messages::-webkit-scrollbar-track { background: transparent; }
+    .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    .chat-msg { display: flex; gap: 8px; max-width: 90%; }
+    .chat-msg.bot { align-self: flex-start; }
+    .chat-msg.user { align-self: flex-end; flex-direction: row-reverse; }
+    .chat-msg-avatar { width: 28px; height: 28px; background: hsla(22,100%,52%,0.18); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+    .chat-msg-avatar svg { width: 14px; height: 14px; color: var(--primary); }
+    .chat-msg-bubble { padding: 10px 14px; border-radius: 12px; font-size: 0.82rem; line-height: 1.6; }
+    .chat-msg.bot .chat-msg-bubble { background: var(--bg3); color: var(--fg); border-radius: 4px 12px 12px 12px; }
+    .chat-msg.user .chat-msg-bubble { background: var(--primary); color: var(--primary-fg); border-radius: 12px 4px 12px 12px; }
+    .chat-typing { display: flex; gap: 5px; align-items: center; padding: 10px 14px; background: var(--bg3); border-radius: 4px 12px 12px 12px; width: fit-content; }
+    .chat-typing span { width: 7px; height: 7px; background: var(--muted-fg); border-radius: 50%; animation: typingBounce 1.2s ease-in-out infinite; }
+    .chat-typing span:nth-child(2) { animation-delay: 0.2s; }
+    .chat-typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typingBounce { 0%,60%,100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-5px); opacity: 1; } }
+    .chat-quick-btns { padding: 0 16px 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .chat-quick-btn { background: transparent; color: var(--primary); border: 1px solid hsla(22,100%,52%,0.35); font-size: 0.72rem; padding: 5px 12px; border-radius: 20px; cursor: pointer; transition: 0.2s; font-family: var(--font-body); white-space: nowrap; }
+    .chat-quick-btn:hover { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .chat-input-row { padding: 12px 16px; display: flex; gap: 8px; border-top: 1px solid var(--border); flex-shrink: 0; align-items: center; }
+    .chat-input { flex: 1; background: var(--bg3); border: 1px solid var(--border); color: var(--fg); font-family: var(--font-body); font-size: 0.82rem; padding: 10px 14px; border-radius: 8px; outline: none; transition: border-color 0.2s; min-width: 0;
+      /* Always allow text interaction in chat input */
+      -webkit-user-select: text !important;
+      user-select: text !important;
+    }
+    .chat-input::placeholder { color: var(--muted-fg); }
+    .chat-input:focus { border-color: var(--primary); }
+    .chat-send-btn { width: 38px; height: 38px; background: var(--primary); border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: 0.2s; }
+    .chat-send-btn:hover { opacity: 0.88; transform: scale(1.05); }
+    .chat-send-btn svg { width: 16px; height: 16px; color: var(--primary-fg); }
+
+    /* ANIMATIONS */
+    @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* RESPONSIVE */
+    @media (max-width: 1100px) {
+      .topbar { padding: 0 40px; }
+      .navbar { padding: 0 40px; }
+      .hero-body { padding: 30px 40px 50px; }
+      .about, .gallery, .menu, .testimonials, .reservation, .map-section { padding-left: 40px; padding-right: 40px; }
+      .footer { padding: 60px 40px 0; }
+      .footer-top { grid-template-columns: 1fr 1fr; gap: 36px; }
+      .testi-track { grid-template-columns: repeat(6, calc(50% - 8px)); }
+      .gallery-track { grid-template-columns: repeat(6, calc(50% - 8px)); }
+      .menu-grid { grid-template-columns: repeat(2, 1fr); }
+      .chatbot-window { width: 340px; }
+      .reservation-inner { gap: 48px; }
+    }
+    @media (max-width: 900px) {
+      .reservation-inner { flex-direction: column; }
+      .reservation-form-wrap { width: 100%; }
+    }
+    @media (max-width: 1024px) {
+      .burger { display: flex; }
+      .nav-links { display: none; }
+      .btn-nav-cta { display: none; }
+    }
+    @media (max-width: 768px) {
+      :root { --topbar-h: 0px; --navbar-h: 60px; }
+      .topbar { display: none; }
+      .navbar { padding: 0 20px; top: 0; }
+      .navbar.topbar-gone { top: 0; }
+      .burger { display: flex; }
+      .nav-links { display: none; }
+      .btn-nav-cta { display: none; }
+      .mobile-nav { top: var(--navbar-h); }
+      .mobile-topbar-info { display: flex; }
+      .hero { padding-top: var(--navbar-h); }
+      .hero-body { flex-direction: column; padding: 30px 20px 40px; text-align: center; align-items: center; gap: 24px; }
+      .hero-left { max-width: 100%; }
+      .hero-h1 { font-size: clamp(1.8rem, 8vw, 2.6rem); }
+      .hero-p { border-left: none; border-top: 2px solid var(--primary); padding: 14px 0 0; text-align: center; }
+      .hero-cta { justify-content: center; }
+      .hero-right { margin-top: 20px; width: 100%; min-height: auto; }
+.food-circle { width: clamp(280px, 72vw, 420px); height: clamp(280px, 72vw, 420px); }
+.food-ring { width: clamp(310px, 78vw, 450px); height: clamp(310px, 78vw, 450px); }
+      .about { flex-direction: column; padding: 60px 20px; gap: 60px; }
+      .about-img-wrap { width: 100%; max-width: 100%; min-height: 360px; }
+      .gallery { padding: 60px 20px; }
+      .gallery-track { grid-template-columns: repeat(6, 100%); }
+      .gallery-btn-prev { left: 4px; }
+      .gallery-btn-next { right: 4px; }
+      .menu { padding: 60px 20px; }
+      .menu-head { flex-direction: column; align-items: flex-start; }
+      .menu-grid { grid-template-columns: 1fr; }
+      .testimonials { padding: 60px 20px; }
+      .testi-track { grid-template-columns: repeat(6, 100%); }
+      .reservation { padding: 60px 20px; }
+      .reservation-inner { flex-direction: column; gap: 40px; }
+      .reservation-form-wrap { padding: 1.5rem; }
+      .res-row { grid-template-columns: 1fr; }
+      .map-section { padding: 60px 20px; }
+      #map { height: 300px; }
+      .map-actions { gap: 10px; }
+      .map-action-btn { padding: 12px 22px; font-size: 0.82rem; }
+      .map-info-strip { gap: 16px; padding: 14px 20px; }
+      .footer { padding: 50px 20px 0; }
+      .footer-top { grid-template-columns: 1fr; gap: 32px; }
+      .footer-bottom { flex-direction: column; gap: 10px; text-align: center; }
+      .chatbot-window { right: 12px; bottom: 84px; width: calc(100vw - 24px); max-width: 380px; height: 500px; max-height: calc(100vh - 100px); }
+      .chat-toggle { right: 16px; bottom: 20px; width: 52px; height: 52px; }
+      .chat-bubble-hint { right: 16px; bottom: 84px; }
+      .res-type-toggle label { padding: 7px 10px; font-size: 11px; }
+      .lightbox-prev { left: 8px; }
+      .lightbox-next { right: 8px; }
+    }
+    @media (max-width: 400px) {
+      .hero-h1 { font-size: 1.7rem; }
+      .btn-primary, .btn-outline { padding: 15px 36px; font-size: 0.95rem; }
+    }
+
+    /* SCROLL FADE-IN ANIMATIONS */
+    .fade-in {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.65s ease-out, transform 0.65s ease-out;
+      will-change: opacity, transform;
+    }
+    .fade-in.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <div class="topbar" id="topbar">
+    <div class="topbar-left">
+      <div class="topbar-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><span>Along Gaya Gaya-Graceville Road, Brgy. Graceville, San Jose del Monte, Bulacan</span></div>
+      <div class="topbar-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><span>+63 917 124 8226</span></div>
+    </div>
+    <!-- FIX 2: TikTok replaced with YouTube, correct links applied -->
+    <div class="topbar-right">
+      <a href="https://www.facebook.com/profile.php?id=100094020841688" target="_blank" class="topbar-social" aria-label="Messenger"><i class="fa-brands fa-facebook-f"></i></a>
+      <a href="https://instagram.com/rave.calangi" target="_blank" class="topbar-social" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+      <a href="https://youtube.com/@ravecalangi" target="_blank" class="topbar-social" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
+      <a href="https://github.com/ravecalangi" target="_blank" class="topbar-social" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
+    </div>
+  </div>
+
+  <!-- NAVBAR -->
+  <nav class="navbar" id="navbar">
+    <a class="brand" href="/">
+      <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 21L21 3"></path>
+        <circle cx="8" cy="16" r="1.5"></circle>
+        <circle cx="11" cy="13" r="1.5"></circle>
+        <circle cx="14" cy="10" r="1.5"></circle>
+        <circle cx="17" cy="7" r="1.5"></circle>
+        <path stroke-linecap="round" d="M7 17l2-2M10 14l2-2M13 11l2-2"></path>
+      </svg>
+      <span class="brand-name">Kapitan TUHOG</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="/">Home</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#menu">Menu</a></li>
+      <li><a href="#reservation">Contact</a></li>
+    </ul>
+    <a href="#reservation" class="btn-nav-cta">Contact Us</a>
+    <button class="burger" id="burger" aria-label="Toggle menu"><span></span><span></span><span></span></button>
+  </nav>
+
+  <!-- MOBILE NAV DRAWER -->
+  <div class="mobile-nav" id="mobileNav">
+    <a href="/" onclick="closeMenu()">Home</a>
+    <a href="#menu" onclick="closeMenu()">Menu</a>
+    <a href="#about" onclick="closeMenu()">About</a>
+    <a href="#reservation" onclick="closeMenu()">Contact</a>
+    <a href="#reservation" class="mobile-cta" onclick="closeMenu()">Contact Us</a>
+    <div class="mobile-topbar-info">
+      <div class="topbar-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;color:var(--primary)"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><span style="color:var(--fg);font-size:0.75rem">Brgy. Graceville, San Jose del Monte, Bulacan</span></div>
+      <div class="topbar-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;color:var(--primary)"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><span style="color:var(--fg);font-size:0.75rem">+63 917 124 8226</span></div>
+      <!-- FIX 2: Mobile nav social links updated -->
+      <div class="topbar-right" style="margin-top:4px">
+        <a href="https://www.facebook.com/profile.php?id=100094020841688" target="_blank" class="topbar-social" aria-label="Messenger"><i class="fa-brands fa-facebook-f"></i></a>
+        <a href="https://instagram.com/rave.calangi" target="_blank" class="topbar-social" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+        <a href="https://youtube.com/@ravecalangi" target="_blank" class="topbar-social" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
+        <a href="https://github.com/ravecalangi" target="_blank" class="topbar-social" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <section class="hero" id="home">
+    <div class="hero-bg"><img src="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=1920&amp;q=80&amp;fit=crop" alt="Grilled food background"></div>
+    <canvas id="fire-canvas" width="1905" height="1080"></canvas>
+    <div class="hero-body">
+      <div class="hero-left">
+        <span class="hero-eyebrow-tag">Inihaw Sarap</span>
+        <h1 class="hero-h1">
+          <span class="line-plain">Baga.</span>
+          <span class="line-fire">Usok. Sarap.</span>
+          <span class="line-accent">Lutong may puso — seared to the bone.</span>
+        </h1>
+        <p class="hero-p">This is not just food. It is fire that teaches flavor — every cut, every wisp of smoke, every bite tells the story of true live-fire cooking done with heart and craft.</p>
+        <div class="hero-cta">
+          <a href="#reservation" class="btn-primary">Contact Us</a>
+          <a class="btn-outline" href="#menu">Our Menu</a>
+        </div>
+      </div>
+      <div class="hero-right">
+        <div class="food-ring"></div>
+        <div class="food-circle"><img class="food-img" src="images/hero.png" alt="Featured dish"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="about" id="about">
+    <div class="about-img-wrap">
+      <div class="about-badge"><span class="about-badge-num">4,432</span><span class="about-badge-label">Facebook<br>Followers</span></div>
+      <img class="about-img-main" src="https://images.unsplash.com/photo-1632158930341-46604b637a0f?q=80&amp;w=687&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Restaurant interior">
+      <img class="about-img-secondary" src="https://images.unsplash.com/photo-1508615263227-c5d58c1e5821?q=80&amp;w=735&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Food closeup">
+      <img class="about-img-tertiary" src="https://images.unsplash.com/photo-1529193591184-b1d58069ecdd?q=80&amp;w=735&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Charred dish">
+      <div class="about-img-bar"></div>
+    </div>
+    <div class="about-content">
+      <span class="section-eyebrow">About Us</span>
+      <h2 class="section-title">We Cook The<br><em>Best</em> For You</h2>
+      <div class="divider"></div>
+      <p>Since 2006, Kapitan TUHOG has been Bulacan's home for honest, live-fire cooking. What began as a simple dream over a charcoal grill has grown into one of the region's most loved dining destinations — built on bold flavors, quality ingredients, and genuine passion.</p>
+      <p>From classic pork barbecue to our signature skewers, every stick we serve is grilled with care and seasoned with tradition. Inihaw Sarap — that is our promise to every customer who visits.</p>
+      <a class="btn-primary" href="#menu">View Our Menu</a>
+    </div>
+  </section>
+
+  <!-- GALLERY -->
+  <section class="gallery" id="gallery">
+    <div class="gallery-head">
+      <span class="section-eyebrow">Our Gallery</span>
+      <h2 class="section-title">A Feast For<br><em>The Eyes</em></h2>
+      <div class="divider"></div>
+    </div>
+    <div class="gallery-carousel-wrap">
+      <button class="gallery-btn gallery-btn-prev" id="galleryPrev" disabled=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+      <div class="gallery-track-outer">
+        <div class="gallery-track" id="galleryTrack" style="transform: translateX(0px); grid-template-columns: repeat(6, calc(33.333% - 11px));">
+          <div class="gallery-item" data-index="0" data-label="Flame &amp; Grill"><img src="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=700&amp;q=85&amp;fit=crop" alt="Gallery 1"><div class="gallery-item-zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg></div><div class="gallery-item-overlay"><span class="gallery-item-label">Flame &amp; Grill</span></div></div>
+          <div class="gallery-item" data-index="1" data-label="The Ambiance"><img src="https://images.unsplash.com/photo-1590828413506-d632c9e582c8?q=80&amp;w=1141&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Gallery 2"><div class="gallery-item-zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg></div><div class="gallery-item-overlay"><span class="gallery-item-label">The Ambiance</span></div></div>
+          <div class="gallery-item" data-index="2" data-label="Signature Dishes"><img src="https://images.unsplash.com/photo-1626323107890-cce0b8c2c641?q=80&amp;w=687&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Gallery 3"><div class="gallery-item-zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg></div><div class="gallery-item-overlay"><span class="gallery-item-label">Signature Dishes</span></div></div>
+          <div class="gallery-item" data-index="3" data-label="Fresh Picks"><img src="https://images.unsplash.com/photo-1529193591184-b1d58069ecdd?q=80&amp;w=735&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Gallery 4"><div class="gallery-item-zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg></div><div class="gallery-item-overlay"><span class="gallery-item-label">Fresh Picks</span></div></div>
+          <div class="gallery-item" data-index="4" data-label="Chef's Special"><img src="https://images.unsplash.com/photo-1590828413506-d632c9e582c8?q=80&amp;w=1141&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Gallery 5"><div class="gallery-item-zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg></div><div class="gallery-item-overlay"><span class="gallery-item-label">Chef's Special</span></div></div>
+          <div class="gallery-item" data-index="5" data-label="Fire Roasted"><img src="https://images.unsplash.com/photo-1626323418306-1e65a5218f13?q=80&amp;w=687&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Gallery 6"><div class="gallery-item-zoom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg></div><div class="gallery-item-overlay"><span class="gallery-item-label">Fire Roasted</span></div></div>
+        </div>
+      </div>
+      <button class="gallery-btn gallery-btn-next" id="galleryNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
+    </div>
+    <div class="gallery-dots" id="galleryDots"><button class="gallery-dot active"></button><button class="gallery-dot"></button></div>
+  </section>
+
+  <!-- LIGHTBOX -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image viewer">
+    <button class="lightbox-close" id="lightboxClose" aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+    <button class="lightbox-nav lightbox-prev" id="lightboxPrev" aria-label="Previous image">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+    </button>
+    <div class="lightbox-inner">
+      <img class="lightbox-img" id="lightboxImg" src="" alt="">
+    </div>
+    <button class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="Next image">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+    </button>
+    <div class="lightbox-label" id="lightboxLabel"></div>
+  </div>
+
+  <!-- MENU -->
+  <section class="menu" id="menu">
+    <div class="menu-head">
+      <div>
+        <span class="section-eyebrow">Our Menu</span>
+        <h2 class="section-title">Most <em>Popular</em><br>Items</h2>
+      </div>
+      <div class="menu-tabs">
+        <button class="menu-tab active" data-tab="breakfast">Breakfast</button>
+        <button class="menu-tab" data-tab="lunch">Lunch</button>
+        <button class="menu-tab" data-tab="dinner">Dinner</button>
+      </div>
+    </div>
+    <div class="menu-carousel-wrap">
+      <div class="menu-track-outer">
+        <div class="menu-grid" id="menuGrid" style="grid-template-columns: repeat(3, 1fr);">
+          <div class="menu-card" data-category="breakfast"><img class="menu-card-img" src="https://images.unsplash.com/photo-1633862330404-4a4246b90663?q=80&amp;w=687&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Ember Egg Skillet"><span class="menu-card-tag">Hot</span><div class="menu-card-body"><h4>Ember Tomahawk Steak</h4><p>Charcoal-grilled tomahawk steak, seared over open flame for a smoky crust and juicy center. </p><div class="menu-card-footer"><span class="menu-price">₱695</span><button class="menu-order-btn" onclick="return false;">View Menu</button></div></div></div>
+          <div class="menu-card" data-category="breakfast"><img class="menu-card-img" src="https://images.unsplash.com/photo-1662499754738-e0d6ac84f308?q=80&amp;w=1171&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Flame-Kissed Pancakes"><span class="menu-card-tag">Popular</span><div class="menu-card-body"><h4>Flame-Grilled Beef Slices</h4><p>Tender beef slices grilled over live fire, brushed with signature glaze and finished with a rich, smoky char.</p><div class="menu-card-footer"><span class="menu-price">₱595</span><button class="menu-order-btn" onclick="return false;">View Menu</button></div></div></div>
+          <div class="menu-card" data-category="breakfast"><img class="menu-card-img" src="https://images.unsplash.com/photo-1594041680534-e8c8cdebd659?q=80&amp;w=764&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Smoked Bangus Bowl"><span class="menu-card-tag">New</span><div class="menu-card-body"><h4>Smoked Steak &amp; Garlic Potatoes</h4><p>Juicy grilled steak served with herb-roasted baby potatoes, seasoned with garlic and finished over open flame.</p><div class="menu-card-footer"><span class="menu-price">₱750</span><button class="menu-order-btn" onclick="return false;">View Menu</button></div></div></div>
+          <div class="menu-card hidden-item" data-category="breakfast"><img class="menu-card-img" src="https://images.unsplash.com/photo-1608475861994-cf7af0f0c1be?q=80&amp;w=1170&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Charred Avocado Toast"><span class="menu-card-tag">Healthy</span><div class="menu-card-body"><h4>Charred Avocado Toast</h4><p>Grilled sourdough topped with flame-scorched avocado, chili flakes, and a poached egg.</p><div class="menu-card-footer"><span class="menu-price">₱645</span><button class="menu-order-btn" onclick="return false;">View Menu</button></div></div></div>
+          <div class="menu-card hidden-item" data-category="breakfast"><img class="menu-card-img" src="https://images.unsplash.com/photo-1629653561419-deb0e44525e8?q=80&amp;w=1074&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Smoky Granola Bowl"><div class="menu-card-body"><h4>Smoky Granola Bowl</h4><p>House-made granola with fire-roasted fruits, coconut yogurt, and dark honey drizzle.</p><div class="menu-card-footer"><span class="menu-price">₱545</span><button class="menu-order-btn" onclick="return false;">View Menu</button></div></div></div>
+          <div class="menu-card hidden-item" data-category="breakfast"><img class="menu-card-img" src="https://images.unsplash.com/photo-1559095253-30e69b68344e?q=80&amp;w=1207&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Ember French Toast"><span class="menu-card-tag">Chef's Pick</span><div class="menu-card-body"><h4>Ember French Toast</h4><p>Thick brioche dipped in vanilla custard, griddled to golden perfection with caramelized banana.</p><div class="menu-card-footer"><span class="menu-price">₱670</span><button class="menu-order-btn" onclick="return false;">View Menu</button></div></div></div>
+          <div class="menu-card hidden-item" data-category="lunch"><img class="menu-card-img" src="https://images.unsplash.com/photo-1662499754738-e0d6ac84f308?q=80&amp;w=1171&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Flame Grilled Steak"><span class="menu-card-tag">Hot</span><div class="menu-card-body"><h4>Flame Grilled Steak</h4><p>Prime cut seared over open flame, served with roasted herbs and ember butter.</p><div class="menu-card-footer"><span class="menu-price">₱1,350</span><button class="menu-order-btn" onclick="return false;">View Menu</button></div></div></div>
+          <div class="menu-card hidden-item" data-category="lunch"><img class="menu-card-img" src="https://images.unsplash.com/photo-1546470967-8bde9681a1d5?q=80&amp;w=687&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Smoked Salmon Platter"><span class="menu-card-tag">Chef's Pick</span><div class="menu-card-body"><h4>Smoked Salmon Platter</h4><p>Cold-smoked Atlantic salmon with capers, cream cheese, and warm crostini.</p><div class="menu-card-footer"><span class="menu-price">₱1,095</span><button class="menu-order-btn" onclick="return false;">View Menu</button></div></div></div>
+          <div class="menu-card hidden-item" data-category="lunch"><img class="menu-card-img" src="https://plus.unsplash.com/premium_photo-1693221705496-d8af9167e70c?q=80&amp;w=687&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Charred Veggie Bowl"><span class="menu-card-tag">New</span><div class="menu-card-body"><h4>Charred Veggie Bowl</h4><p>Seasonal vegetables kissed by open flame, tossed in a bold chimichurri sauce.</p><div class="menu-card-footer"><span class="menu-price">₱820</span><button class="menu-order-btn" onclick="return false;">View Menu</button></div></div></div>
+          <div class="menu-card hidden-item" data-category="lunch"><img class="menu-card-img" src="https://images.unsplash.com/photo-1582385456790-daf3fa701401?q=80&amp;w=687&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Fire Pork Ribs"><span class="menu-card-tag">Popular</span><div class="menu-card-body"><h4>Fire Pork Ribs</h4><p>Slow-cooked pork ribs basted in our house BBQ glaze and finished over open coals.</p><div class="menu-card-footer"><span class="menu-price">₱1,250</span><button class="menu-order-btn" onclick="return false;">View Menu</button></div></div></div>
+          <div class="menu-card hidden-item" data-category="lunch"><img class="menu-card-img" src="https://images.unsplash.com/photo-1526743891018-fc876a01332c?q=80&amp;w=1170&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Grilled Prawn Tacos"><div class="menu-card-body"><h4>Grilled Prawn Tacos</h4><p>Char-grilled tiger prawns in warm tortillas with mango salsa and chipotle crema.</p><div class="menu-card-footer"><span class="menu-price">₱975</span><button class="menu-order-btn" onclick="return false;">View Menu</button></div></div></div>
+          <div class="menu-card hidden-item" data-category="lunch"><img class="menu-card-img" src="https://images.unsplash.com/photo-1722290171775-3e417486279f?q=80&amp;w=1170&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Ember Grain Bowl"><span class="menu-card-tag">Healthy</span><div class="menu-card-body"><h4>Ember Grain Bowl</h4><p>Farro, fire-roasted beets, charred corn, feta, and a lemon-tahini dressing.</p><div class="menu-card-footer"><span class="menu-price">₱870</span><button class="menu-order-btn" onclick="return false;">View Menu</button></div></div></div>
+          <div class="menu-card hidden-item" data-category="dinner"><img class="menu-card-img" src="https://images.unsplash.com/photo-1680919502568-bc69dd26427d?q=80&amp;w=770&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Fire Roast Chicken"><div class="menu-card-body"><h4>Fire Roast Chicken</h4><p>Whole roasted over mesquite wood, seasoned with our house spice blend.</p><div class="menu-card-footer"><span class="menu-price">₱1,195</span><button class="menu-order-btn" onclick="return false;">View Menu</button></div></div></div>
+          <div class="menu-card hidden-item" data-category="dinner"><img class="menu-card-img" src="https://images.unsplash.com/photo-1621790404813-df280c2de418?q=80&amp;w=687&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Ember Lamb Chops"><span class="menu-card-tag">Popular</span><div class="menu-card-body"><h4>Ember Lamb Chops</h4><p>Rack of lamb grilled over charcoal embers, with rosemary jus and roasted garlic.</p><div class="menu-card-footer"><span class="menu-price">₱1,795</span><button class="menu-order-btn" onclick="return false;">View Menu</button></div></div></div>
+          <div class="menu-card hidden-item" data-category="dinner"><img class="menu-card-img" src="https://plus.unsplash.com/premium_photo-1695658519446-44c8826ed36c?q=80&amp;w=687&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Scorched Bruschetta"><div class="menu-card-body"><h4>Scorched Bruschetta</h4><p>Wood-fired bread topped with heirloom tomatoes, fresh basil, and aged balsamic.</p><div class="menu-card-footer"><span class="menu-price">₱645</span><button class="menu-order-btn" onclick="return false;">View Menu</button></div></div></div>
+          <div class="menu-card hidden-item" data-category="dinner"><img class="menu-card-img" src="https://plus.unsplash.com/premium_photo-1695658518263-240cfffe53e8?q=80&amp;w=687&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Flame Seared Tuna"><span class="menu-card-tag">New</span><div class="menu-card-body"><h4>Flame Seared Tuna</h4><p>Sesame-crusted yellowfin tuna, flash-seared over fire, with ginger ponzu and wasabi.</p><div class="menu-card-footer"><span class="menu-price">₱1,575</span><button class="menu-order-btn" onclick="return false;">View Menu</button></div></div></div>
+          <div class="menu-card hidden-item" data-category="dinner"><img class="menu-card-img" src="https://images.unsplash.com/photo-1624384453081-d6cabc69cab9?q=80&amp;w=1331&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Charcoal Beef Skewers"><span class="menu-card-tag">Hot</span><div class="menu-card-body"><h4>Charcoal Beef Skewers</h4><p>Premium beef cubes marinated overnight and grilled on charcoal skewers with smoky dipping sauce.</p><div class="menu-card-footer"><span class="menu-price">₱1,025</span><button class="menu-order-btn" onclick="return false;">View Menu</button></div></div></div>
+          <div class="menu-card hidden-item" data-category="dinner"><img class="menu-card-img" src="https://images.unsplash.com/photo-1611354609291-69aba96e45df?q=80&amp;w=687&amp;auto=format&amp;fit=crop&amp;ixlib=rb-4.1.0&amp;ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Ember Mushroom Risotto"><span class="menu-card-tag">Vegetarian</span><div class="menu-card-body"><h4>Ember Mushroom Risotto</h4><p>Creamy Arborio rice with flame-roasted wild mushrooms, truffle oil, and parmesan crisp.</p><div class="menu-card-footer"><span class="menu-price">₱920</span><button class="menu-order-btn" onclick="return false;">View Menu</button></div></div></div>
+        </div>
+      </div>
+      <div class="menu-nav">
+        <button class="menu-nav-btn" id="menuPrev" disabled=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+        <span class="menu-nav-counter" id="menuCounter"><span>1</span> / 2</span>
+        <button class="menu-nav-btn" id="menuNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
+      </div>
+    </div>
+    <div style="text-align:center; margin-top: 36px;"><a class="btn-outline" href="#menu">View Full Menu</a></div>
+  </section>
+
+  <!-- TESTIMONIALS -->
+  <section class="testimonials">
+    <div class="testi-head">
+      <span class="section-eyebrow">Testimonials</span>
+      <h2 class="section-title">Our Clients <em>Say</em></h2>
+      <div class="divider"></div>
+    </div>
+    <div class="testi-carousel-wrap">
+      <div class="testi-track-outer">
+        <div class="testi-track" id="testiTrack" style="transform: translateX(0px); grid-template-columns: repeat(6, calc(33.333% - 16px)); gap: 24px;">
+          <div class="testi-card"><div class="testi-stars"><div class="star"></div><div class="star"></div><div class="star"></div><div class="star"></div><div class="star"></div></div><p class="testi-quote">"An absolute fire-fueled experience. The steak was cooked to perfection and the atmosphere was electric. I'll be back every week."</p><div class="testi-author"><img class="testi-avatar" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&amp;q=80&amp;fit=crop&amp;crop=face" alt="James Morgan"><div><div class="testi-name">James Morgan</div><div class="testi-role">Food Critic</div></div></div></div>
+          <div class="testi-card"><div class="testi-stars"><div class="star"></div><div class="star"></div><div class="star"></div><div class="star"></div><div class="star"></div></div><p class="testi-quote">"Kapitan TUHOG is not just a restaurant — it's a ritual. The flame-kissed dishes are unlike anything I've tasted anywhere in the city."</p><div class="testi-author"><img class="testi-avatar" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&amp;q=80&amp;fit=crop&amp;crop=face" alt="Sofia Reyes"><div><div class="testi-name">Sofia Reyes</div><div class="testi-role">Regular Guest</div></div></div></div>
+          <div class="testi-card"><div class="testi-stars"><div class="star"></div><div class="star"></div><div class="star"></div><div class="star"></div><div class="star"></div></div><p class="testi-quote">"We hosted our anniversary dinner here and it was flawless. The private dining setup and the grilled lamb were simply unforgettable."</p><div class="testi-author"><img class="testi-avatar" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&amp;q=80&amp;fit=crop&amp;crop=face" alt="David &amp; Claire"><div><div class="testi-name">David &amp; Claire</div><div class="testi-role">Couple</div></div></div></div>
+          <div class="testi-card"><div class="testi-stars"><div class="star"></div><div class="star"></div><div class="star"></div><div class="star"></div><div class="star"></div></div><p class="testi-quote">"The smoky aromas hit you before you even walk in. Every bite felt intentional. The lamb chops? Absolute masterpiece on a plate."</p><div class="testi-author"><img class="testi-avatar" src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=100&amp;q=80&amp;fit=crop&amp;crop=face" alt="Maria Santos"><div><div class="testi-name">Maria Santos</div><div class="testi-role">Food Blogger</div></div></div></div>
+          <div class="testi-card"><div class="testi-stars"><div class="star"></div><div class="star"></div><div class="star"></div><div class="star"></div><div class="star"></div></div><p class="testi-quote">"Brought my whole family for a birthday dinner. The staff was warm, the fire pit ambiance was magical, and every dish was spot on."</p><div class="testi-author"><img class="testi-avatar" src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&amp;q=80&amp;fit=crop&amp;crop=face" alt="Ben Lacson"><div><div class="testi-name">Ben Lacson</div><div class="testi-role">Loyal Customer</div></div></div></div>
+          <div class="testi-card"><div class="testi-stars"><div class="star"></div><div class="star"></div><div class="star"></div><div class="star"></div><div class="star"></div></div><p class="testi-quote">"I've dined across three continents and few places match the raw, honest flavors here. Kapitan TUHOG is a hidden gem that deserves every star."</p><div class="testi-author"><img class="testi-avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&amp;q=80&amp;fit=crop&amp;crop=face" alt="Anika Tan"><div><div class="testi-name">Anika Tan</div><div class="testi-role">Travel Writer</div></div></div></div>
+        </div>
+      </div>
+      <div class="testi-nav">
+        <button class="testi-nav-btn" id="testiPrev" disabled=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+        <div class="testi-dots" id="testiDots"><button class="testi-dot active"></button><button class="testi-dot"></button></div>
+        <button class="testi-nav-btn" id="testiNext"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT / GET IN TOUCH -->
+  <section class="reservation" id="reservation">
+    <div class="reservation-inner">
+      <div class="reservation-left">
+        <span class="section-eyebrow">Contact Us</span>
+        <h2 class="section-title">Get In<br><em>Touch</em><br>With Us</h2>
+        <div class="divider"></div>
+        <p>Have a question, suggestion, or special request? Send us a message and we'll get back to you as soon as possible.</p>
+        <div class="reservation-info">
+          <div class="res-info-item">
+            <div class="res-info-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.18a2 2 0 0 1 1.79-2.18h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg></div>
+            <div><div class="res-info-label">Phone</div><div class="res-info-val">+63 917 124 8226</div></div>
+          </div>
+          <div class="res-info-item">
+            <div class="res-info-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg></div>
+            <div><div class="res-info-label">Email</div><div class="res-info-val">1kapitan.tuhog@gmail.com</div></div>
+          </div>
+          <div class="res-info-item">
+            <div class="res-info-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></div>
+            <div><div class="res-info-label">Location</div><div class="res-info-val">Along Gaya Gaya-Graceville Road, Zone 4, Brgy. Graceville, San Jose del Monte, Bulacan 3023</div></div>
+          </div>
+          <div class="res-info-item">
+            <div class="res-info-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></div>
+            <div><div class="res-info-label">Facebook</div><div class="res-info-val">facebook.com/KapitanTUHOG</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="reservation-form-wrap">
+        <div id="resFormContent">
+          <div class="res-section-label">Concern Type</div>
+          <div class="res-type-toggle">
+            <input type="radio" name="concern_type" id="ct1" value="Reservation" checked="">
+            <label for="ct1"><span class="ct-icon"></span> Reservation</label>
+            <input type="radio" name="concern_type" id="ct2" value="Inquiry">
+            <label for="ct2"><span class="ct-icon"></span> Inquiry</label>
+            <input type="radio" name="concern_type" id="ct3" value="Private Event">
+            <label for="ct3"><span class="ct-icon"></span> Private Event</label>
+            <input type="radio" name="concern_type" id="ct4" value="Feedback">
+            <label for="ct4"><span class="ct-icon"></span> Feedback</label>
+            <input type="radio" name="concern_type" id="ct5" value="Other">
+            <label for="ct5"><span class="ct-icon"></span> Other</label>
+          </div>
+          <form id="resForm" action="https://formsubmit.co/1kapitan.tuhog@gmail.com" method="POST">
+            <input type="hidden" name="_subject" value="🔥 New Message — Kapitan TUHOG">
+            <input type="hidden" name="_captcha" value="false">
+            <input type="hidden" name="_template" value="table">
+            <input type="hidden" name="Concern Type" id="concernTypeHidden" value="Reservation">
+            <div class="res-section-label">Your Details</div>
+            <div class="res-row">
+              <div class="res-field">
+                <label>Full Name <em>*</em></label>
+                <input type="text" name="Name" placeholder="Juan Dela Cruz" required="">
+              </div>
+              <div class="res-field">
+                <label>Email Address <em>*</em></label>
+                <input type="email" name="_replyto" placeholder="you@email.com" required="">
+              </div>
+            </div>
+            <div class="res-field">
+              <label>Phone Number</label>
+              <input type="tel" name="Phone" placeholder="+63 917 124 8226">
+            </div>
+            <div class="res-field">
+              <label>Subject <em>*</em></label>
+              <input type="text" name="Subject" placeholder="How can we help you?" required="">
+            </div>
+            <div class="res-field">
+              <label>Message <em>*</em></label>
+              <textarea name="Message" placeholder="Tell us more about your concern..." required=""></textarea>
+            </div>
+            <button type="submit" class="res-submit-btn" id="resSubmitBtn">🔥 Send Message</button>
+          </form>
+        </div>
+        <div class="res-success" id="resSuccess">
+          <div class="res-success-icon">🔥</div>
+          <h3>Message Sent!</h3>
+          <p>Thank you! We'll get back to you as soon as possible.</p>
+          <button class="res-reset-btn" onclick="resetResForm()">Send Another Message</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAP SECTION -->
+  <section class="map-section">
+    <div class="map-section-head">
+      <span class="section-eyebrow">Find Us</span>
+      <h2 class="section-title">We're Right<br><em>Here</em></h2>
+      <div class="divider"></div>
+    </div>
+    <div class="map-wrap"><div id="map"></div></div>
+    <div class="map-actions">
+      <a href="https://maps.app.goo.gl/ydTHpYbKg578HN7D7" target="_blank" class="map-action-btn primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>Open in Maps</a>
+      <a href="https://maps.app.goo.gl/ydTHpYbKg578HN7D7" target="_blank" class="map-action-btn outline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>Get Directions</a>
+    </div>
+    <div class="map-info-strip">
+      <div class="map-info-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><span>Along Gaya Gaya-Graceville Road, Brgy. Graceville, San Jose del Monte, Bulacan</span></div>
+      <div class="map-info-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.18a2 2 0 0 1 1.79-2.18h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg><span>+63 917 124 8226</span></div>
+      <div class="map-info-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg><span>1kapitan.tuhog@gmail.com</span></div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <span class="brand-name">Kapitan TUHOG</span>
+        <p>San Jose del Monte's go-to inihaw spot since 2023. Every skewer is grilled with charcoal, seasoned with tradition, and served with pride.</p>
+        <!-- FIX 2: Footer social links updated -->
+        <div class="social-links">
+          <a href="https://www.facebook.com/profile.php?id=100094020841688" target="_blank" class="social-btn" aria-label="Messenger"><i class="fa-brands fa-facebook-f"></i></a>
+          <a href="https://instagram.com/rave.calangi" target="_blank" class="social-btn" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+          <a href="https://youtube.com/@ravecalangi" target="_blank" class="social-btn" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
+          <a href="https://github.com/ravecalangi" target="_blank" class="social-btn" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
+        </div>
+      </div>
+      <div class="footer-col"><h4>Quick Links</h4><ul class="footer-links"><li><a href="/">Home</a></li><li><a href="#menu">Menu</a></li><li><a href="#about">About</a></li><li><a href="#reservation">Contact</a></li></ul></div>
+      <div class="footer-col"><h4>Contact</h4><ul class="footer-links"><li>Along Gaya Gaya-Graceville Rd, Brgy. Graceville, SJDM, Bulacan</li><li>+63 917 124 8226</li><li>1kapitan.tuhog@gmail.com</li></ul></div>
+      <div class="footer-col"><h4>Opening Hours</h4><ul class="footer-hours"><li><span>Mon – Fri</span><span>9:00 AM – 6:00 PM</span></li><li><span>Saturday</span><span>9:00 AM – 6:00 PM</span></li><li><span>Sunday</span><span>Closed</span></li></ul></div>
+    </div>
+    <div class="footer-bottom">
+      <p class="footer-copy">© 2024 <span>Kapitan TUHOG</span>. All rights reserved.</p>
+      <p class="footer-copy">Crafted with <span>fire</span> &amp; puso.</p>
+    </div>
+  </footer>
+
+  <!-- CHATBOT -->
+  <div class="chat-bubble-hint" id="chatHint">Tanungin mo kami! 🔥</div>
+  <button class="chat-toggle" id="chatToggle">
+    <span class="icon-chat"><i class="fa-solid fa-utensils" style="font-size:20px;color:var(--primary-fg)"></i></span>
+    <span class="icon-close-fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:20px;height:20px;color:#fff"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span>
+  </button>
+  <div class="chatbot-window" id="chatbotWindow">
+    <div class="chat-header">
+      <div class="chat-header-avatar">
+        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" d="M3 21L21 3"></path>
+          <rect x="7" y="14" width="3" height="3" rx="1"></rect>
+          <rect x="10" y="11" width="3" height="3" rx="1"></rect>
+          <rect x="13" y="8" width="3" height="3" rx="1"></rect>
+          <rect x="16" y="5" width="3" height="3" rx="1"></rect>
+          <path stroke-linecap="round" d="M7 16h3M10 13h3M13 10h3"></path>
+        </svg>
+      </div>
+      <div class="chat-header-info"><div class="chat-header-name">Kapitan TUHOG</div><div class="chat-header-status"><span class="chat-status-dot"></span>Online — Ask us anything</div></div>
+      <button class="chat-close-btn" id="chatClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="chat-msg bot"><div class="chat-msg-avatar"><svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" d="M3 21L21 3"></path>
+          <rect x="7" y="14" width="3" height="3" rx="1"></rect>
+          <rect x="10" y="11" width="3" height="3" rx="1"></rect>
+          <rect x="13" y="8" width="3" height="3" rx="1"></rect>
+          <rect x="16" y="5" width="3" height="3" rx="1"></rect>
+          <path stroke-linecap="round" d="M7 16h3M10 13h3M13 10h3"></path>
+        </svg></div><div class="chat-msg-bubble">Hello! 🔥 Welcome to Kapitan TUHOG! I'm Flame Bot — ask me about our menu, hours, location, or reservations!</div></div>
+    </div>
+    <div class="chat-quick-btns" id="quickBtns">
+      <button class="chat-quick-btn" data-q="What are your opening hours?">Hours</button>
+      <button class="chat-quick-btn" data-q="Where are you located?">Location</button>
+      <button class="chat-quick-btn" data-q="How do I contact you?">Contact</button>
+      <button class="chat-quick-btn" data-q="What's on the menu?">Menu</button>
+      <button class="chat-quick-btn" data-q="Do you have parking?">Parking</button>
+      <button class="chat-quick-btn" data-q="What is Kapitan TUHOG?">About</button>
+    </div>
+    <div class="chat-input-row">
+      <input class="chat-input" id="chatInput" type="text" placeholder="Type your question…" maxlength="200">
+      <button class="chat-send-btn" id="chatSend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></button>
+    </div>
+  </div>
+
+  <script src="js/leaflet.js"></script>
+  <script>
+    /* FIRE CANVAS */
+    const canvas=document.getElementById('fire-canvas'),ctx=canvas.getContext('2d');
+    function resizeCanvas(){canvas.width=canvas.offsetWidth;canvas.height=canvas.offsetHeight;}
+    resizeCanvas();window.addEventListener('resize',resizeCanvas);
+    class Particle{constructor(){this.reset(true);}reset(init=false){this.x=Math.random()*canvas.width;this.y=init?Math.random()*canvas.height:canvas.height+10;this.vx=(Math.random()-0.5)*0.8;this.vy=-(Math.random()*2.2+1.2);this.life=0;this.maxLife=Math.random()*80+60;this.size=Math.random()*3.5+1.2;this.type=Math.random()<0.55?'ember':'smoke';}update(){this.x+=this.vx+Math.sin(this.life*0.05)*0.4;this.y+=this.vy;this.vy*=0.995;this.life++;if(this.life>this.maxLife)this.reset();}draw(){const t=this.life/this.maxLife;if(this.type==='ember'){const alpha=t<0.2?t/0.2:(1-t)*0.85;const g=Math.floor(80+(1-t)*120);ctx.save();ctx.globalAlpha=alpha*0.72;ctx.fillStyle=`rgb(255,${g},0)`;ctx.shadowColor='rgb(255,120,0)';ctx.shadowBlur=6;ctx.beginPath();ctx.arc(this.x,this.y,this.size*(1-t*0.5),0,Math.PI*2);ctx.fill();ctx.restore();}else{const alpha=t<0.3?(t/0.3)*0.06:(1-t)*0.06;ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle='hsl(20,25%,35%)';ctx.beginPath();ctx.arc(this.x,this.y,this.size*4*t,0,Math.PI*2);ctx.fill();ctx.restore();}}}
+    const particles=Array.from({length:180},()=>new Particle());
+    function loop(){ctx.clearRect(0,0,canvas.width,canvas.height);particles.forEach(p=>{p.update();p.draw();});requestAnimationFrame(loop);}loop();
+
+    /* NAVBAR SCROLL */
+    const topbar=document.getElementById('topbar'),navbar=document.getElementById('navbar');
+    window.addEventListener('scroll',()=>{if(window.innerWidth<=768){navbar.classList.add('topbar-gone');return;}if(window.scrollY>10){topbar.classList.add('hidden');navbar.classList.add('topbar-gone');}else{topbar.classList.remove('hidden');navbar.classList.remove('topbar-gone');}});
+
+    /* ACTIVE NAV LINK ON SCROLL */
+    (function(){
+      const sections = [
+        { id: 'home',        link: document.querySelector('.nav-links a[href="/"]') },
+        { id: 'about',       link: document.querySelector('.nav-links a[href="#about"]') },
+        { id: 'menu',        link: document.querySelector('.nav-links a[href="#menu"]') },
+        { id: 'reservation', link: document.querySelector('.nav-links a[href="#reservation"]') },
+      ];
+      function setActive() {
+        const scrollY = window.scrollY + window.innerHeight * 0.35;
+        let current = sections[0];
+        sections.forEach(function(s) {
+          const el = document.getElementById(s.id);
+          if (el && el.offsetTop <= scrollY) current = s;
+        });
+        sections.forEach(function(s) {
+          if (s.link) s.link.classList.remove('active');
+        });
+        if (current.link) current.link.classList.add('active');
+      }
+      window.addEventListener('scroll', setActive);
+      setActive();
+    })();
+
+    /* BURGER */
+    const burger=document.getElementById('burger'),mobileNav=document.getElementById('mobileNav');
+    function closeMenu(){burger.classList.remove('open');mobileNav.classList.remove('open');document.body.style.overflow='';}
+    burger.addEventListener('click',()=>{const isOpen=burger.classList.toggle('open');mobileNav.classList.toggle('open',isOpen);document.body.style.overflow=isOpen?'hidden':'';});
+    document.addEventListener('click',(e)=>{if(!navbar.contains(e.target)&&!mobileNav.contains(e.target))closeMenu();});
+
+    /* GALLERY */
+    (function(){const track=document.getElementById('galleryTrack'),prevBtn=document.getElementById('galleryPrev'),nextBtn=document.getElementById('galleryNext'),dotsContainer=document.getElementById('galleryDots');const total=6;let perPage=3,current=0;function getPerPage(){if(window.innerWidth<=768)return 1;if(window.innerWidth<=1100)return 2;return 3;}function buildDots(){dotsContainer.innerHTML='';const pages=Math.ceil(total/perPage);for(let i=0;i<pages;i++){const d=document.createElement('button');d.className='gallery-dot'+(i===0?' active':'');d.addEventListener('click',()=>{current=i*perPage;apply();});dotsContainer.appendChild(d);}}function updateDots(){const dots=dotsContainer.querySelectorAll('.gallery-dot');const active=Math.round(current/perPage);dots.forEach((d,i)=>d.classList.toggle('active',i===active));}function apply(){const w=track.children[0].getBoundingClientRect().width;track.style.transform=`translateX(-${current*(w+16)}px)`;prevBtn.disabled=current===0;nextBtn.disabled=current>=total-perPage;updateDots();}function setup(){perPage=getPerPage();current=0;track.style.transform='translateX(0)';const pct=perPage===1?'100%':perPage===2?'calc(50% - 8px)':'calc(33.333% - 11px)';track.style.gridTemplateColumns=`repeat(6, ${pct})`;buildDots();apply();}prevBtn.addEventListener('click',()=>{if(current>0){current--;apply();}});nextBtn.addEventListener('click',()=>{if(current<total-perPage){current++;apply();}});setup();window.addEventListener('resize',setup);})();
+
+    /* LIGHTBOX */
+    (function(){
+      const lightbox=document.getElementById('lightbox');
+      const lbImg=document.getElementById('lightboxImg');
+      const lbLabel=document.getElementById('lightboxLabel');
+      const lbClose=document.getElementById('lightboxClose');
+      const lbPrev=document.getElementById('lightboxPrev');
+      const lbNext=document.getElementById('lightboxNext');
+      const items=Array.from(document.querySelectorAll('.gallery-item'));
+      let current=0;
+
+      function openLightbox(idx){
+        current=idx;
+        const item=items[current];
+        const img=item.querySelector('img');
+        lbImg.src=img.src;
+        lbImg.alt=img.alt;
+        lbLabel.textContent=item.dataset.label||'';
+        lightbox.classList.add('open');
+        document.body.style.overflow='hidden';
+        updateNavBtns();
+      }
+
+      function closeLightbox(){
+        lightbox.classList.remove('open');
+        document.body.style.overflow='';
+      }
+
+      function updateNavBtns(){
+        lbPrev.style.opacity=current===0?'0.3':'1';
+        lbNext.style.opacity=current===items.length-1?'0.3':'1';
+      }
+
+      function showPrev(){if(current>0){current--;const item=items[current];const img=item.querySelector('img');lbImg.src=img.src;lbImg.alt=img.alt;lbLabel.textContent=item.dataset.label||'';updateNavBtns();}}
+      function showNext(){if(current<items.length-1){current++;const item=items[current];const img=item.querySelector('img');lbImg.src=img.src;lbImg.alt=img.alt;lbLabel.textContent=item.dataset.label||'';updateNavBtns();}}
+
+      items.forEach((item,idx)=>{
+        item.addEventListener('click',()=>openLightbox(idx));
+      });
+
+      lbClose.addEventListener('click',closeLightbox);
+      lbPrev.addEventListener('click',showPrev);
+      lbNext.addEventListener('click',showNext);
+
+      lightbox.addEventListener('click',(e)=>{
+        if(e.target===lightbox)closeLightbox();
+      });
+
+      document.addEventListener('keydown',(e)=>{
+        if(!lightbox.classList.contains('open'))return;
+        if(e.key==='Escape')closeLightbox();
+        if(e.key==='ArrowLeft')showPrev();
+        if(e.key==='ArrowRight')showNext();
+      });
+    })();
+
+    /* MENU TABS */
+    (function(){const grid=document.getElementById('menuGrid'),prevBtn=document.getElementById('menuPrev'),nextBtn=document.getElementById('menuNext'),counter=document.getElementById('menuCounter'),tabs=document.querySelectorAll('.menu-tab');let activeCategory='breakfast',currentPage=0,perPage=3;function getPerPage(){if(window.innerWidth<=768)return 1;if(window.innerWidth<=1100)return 2;return 3;}function updateGridCols(){if(window.innerWidth<=768)grid.style.gridTemplateColumns='1fr';else if(window.innerWidth<=1100)grid.style.gridTemplateColumns='repeat(2, 1fr)';else grid.style.gridTemplateColumns='repeat(3, 1fr)';}function getCategoryCards(){return Array.from(grid.children).filter(c=>c.dataset.category===activeCategory);}function render(){perPage=getPerPage();updateGridCols();const cards=getCategoryCards();const totalPages=Math.ceil(cards.length/perPage);if(currentPage>=totalPages)currentPage=totalPages-1;if(currentPage<0)currentPage=0;const start=currentPage*perPage;const end=start+perPage;Array.from(grid.children).forEach(c=>c.classList.add('hidden-item'));cards.forEach((card,idx)=>{if(idx>=start&&idx<end)card.classList.remove('hidden-item');});counter.innerHTML=`<span>${currentPage+1}</span> / ${totalPages}`;prevBtn.disabled=currentPage===0;nextBtn.disabled=currentPage>=totalPages-1;}tabs.forEach(tab=>{tab.addEventListener('click',()=>{tabs.forEach(t=>t.classList.remove('active'));tab.classList.add('active');activeCategory=tab.dataset.tab;currentPage=0;render();});});prevBtn.addEventListener('click',()=>{if(currentPage>0){currentPage--;render();}});nextBtn.addEventListener('click',()=>{const totalPages=Math.ceil(getCategoryCards().length/perPage);if(currentPage<totalPages-1){currentPage++;render();}});render();window.addEventListener('resize',render);})();
+
+    /* TESTIMONIALS */
+    (function(){const track=document.getElementById('testiTrack'),prevBtn=document.getElementById('testiPrev'),nextBtn=document.getElementById('testiNext'),dotsContainer=document.getElementById('testiDots');const total=6;let perPage=3,current=0;function getPerPage(){if(window.innerWidth<=768)return 1;if(window.innerWidth<=1100)return 2;return 3;}function buildDots(){dotsContainer.innerHTML='';const pages=Math.ceil(total/perPage);for(let i=0;i<pages;i++){const d=document.createElement('button');d.className='testi-dot'+(i===0?' active':'');d.addEventListener('click',()=>{current=i*perPage;apply();});dotsContainer.appendChild(d);}}function updateDots(){const dots=dotsContainer.querySelectorAll('.testi-dot');const active=Math.round(current/perPage);dots.forEach((d,i)=>d.classList.toggle('active',i===active));}function apply(){const w=track.children[0].getBoundingClientRect().width;const gap=perPage>1?24:0;track.style.transform=`translateX(-${current*(w+gap)}px)`;prevBtn.disabled=current===0;nextBtn.disabled=current>=total-perPage;updateDots();}function setup(){perPage=getPerPage();current=0;track.style.transform='translateX(0)';const gap=perPage>1?24:0;const pct=perPage===1?'100%':perPage===2?'calc(50% - 12px)':'calc(33.333% - 16px)';track.style.gridTemplateColumns=`repeat(6, ${pct})`;track.style.gap=gap+'px';buildDots();apply();}prevBtn.addEventListener('click',()=>{if(current>0){current-=perPage;if(current<0)current=0;apply();}});nextBtn.addEventListener('click',()=>{if(current<total-perPage){current+=perPage;if(current>total-perPage)current=total-perPage;apply();}});setup();window.addEventListener('resize',setup);})();
+
+    /* CONTACT FORM */
+    document.querySelectorAll('input[name="concern_type"]').forEach(r=>{
+      r.addEventListener('change',function(){document.getElementById('concernTypeHidden').value=this.value;});
+    });
+    document.getElementById('resForm').addEventListener('submit',function(){
+      const btn=document.getElementById('resSubmitBtn');
+      btn.disabled=true;
+      btn.innerHTML=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="animation:resSpin 0.8s linear infinite"><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"/><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"/></svg> Sending...`;
+    });
+    if(new URLSearchParams(window.location.search).get('reserved')==='true'){
+      document.getElementById('resFormContent').style.display='none';
+      document.getElementById('resSuccess').classList.add('show');
+    }
+    function resetResForm(){
+      document.getElementById('resForm').reset();
+      document.getElementById('concernTypeHidden').value='Reservation';
+      document.getElementById('resSuccess').classList.remove('show');
+      document.getElementById('resFormContent').style.display='';
+      const btn=document.getElementById('resSubmitBtn');
+      btn.disabled=false;
+      btn.innerHTML='🔥 Send Message';
+      window.history.replaceState({},'',' ');
+    }
+
+    /* MAP */
+    const map=L.map('map',{center:[14.79362687,121.05500489],zoom:15,scrollWheelZoom:false});
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(map);
+    const pulseIcon=L.divIcon({className:'',html:'<div class="custom-marker"></div>',iconSize:[20,20],iconAnchor:[10,10],popupAnchor:[0,-16]});
+    L.marker([14.79362687,121.05500489],{icon:pulseIcon}).addTo(map).bindPopup('<div style="font-family:\'Bebas Neue\',serif;font-size:1rem;letter-spacing:0.1em;color:#ff5a0e">Kapitan TUHOG<br><span style="font-family:\'Open Sans\',sans-serif;font-size:0.75rem;color:#888;font-weight:400;letter-spacing:normal">Graceville Subdivision, San Jose del Monte City, Bulacan</span></div>').openPopup();
+
+    /* CHATBOT — FIX 1: removed input.focus() so keyboard doesn't pop on open */
+    (function(){const toggle=document.getElementById('chatToggle'),closeBtn=document.getElementById('chatClose'),win=document.getElementById('chatbotWindow'),hint=document.getElementById('chatHint'),messagesEl=document.getElementById('chatMessages'),input=document.getElementById('chatInput'),sendBtn=document.getElementById('chatSend'),quickBtns=document.getElementById('quickBtns');
+    function openChat(){toggle.classList.add('open');win.classList.add('open');hint.style.display='none';/* No input.focus() here — prevents keyboard pop-up on mobile */}
+    function closeChat(){toggle.classList.remove('open');win.classList.remove('open');}
+    toggle.addEventListener('click',()=>toggle.classList.contains('open')?closeChat():openChat());
+    closeBtn.addEventListener('click',closeChat);
+    const kb=[{keys:['hour','open','close','time','schedule','bukas','oras'],ans:'We\'re open Mon–Sat: 9:00 AM – 6:00 PM. We\'re closed on Sundays. Come hungry! 🔥'},{keys:['locat','address','where','saan','find','map','street'],ans:'We\'re at Graceville Subdivision, San Jose del Monte City, Bulacan. Check the map section below! 📍'},{keys:['contact','reach','email','message','form','send'],ans:'You can message us directly using the contact form on this page, or email 1kapitan.tuhog@gmail.com. We will get back to you ASAP! 📧'},{keys:['reserv','book','table','seat'],ans:'Use the Contact Us form on this page and select "Reservation" as your concern type — we\'ll confirm your booking! 📅'},{keys:['menu','food','dish','eat','kain','item','breakfast','lunch','dinner'],ans:'Our menu covers Breakfast, Lunch, and Dinner — all cooked over live fire! Check the Menu section above. 🥩'},{keys:['price','cost','magkano','how much'],ans:'For current pricing, please visit us or message us on Facebook at facebook.com/KapitanTUHOG.'},{keys:['phone','call','number'],ans:'Call us at +63 917 124 8226 or email 1kapitan.tuhog@gmail.com!'},{keys:['about','story','rave','history','who'],ans:'Kapitan TUHOG has been serving fire-crafted dishes since 2006 — 18 years of smoke, flame, and bold honest flavor. 🔥'},{keys:['vegan','vegetarian','veggie'],ans:'We have vegetarian options like our Charred Veggie Bowl and Ember Mushroom Risotto! 🌿'},{keys:['park','parking'],ans:'Parking is available near the establishment. 🚗'},{keys:['hello','hi','hey','kamusta'],ans:'Hello! Welcome to Kapitan TUHOG 🔥 How can I help you today?'},{keys:['thank','thanks','salamat'],ans:'You\'re welcome! See you at the fire soon! 🔥😊'},{keys:['bye','goodbye'],ans:'See you at the grill! Visit us along Gaya Gaya-Graceville Road, Brgy. Graceville, San Jose del Monte, Bulacan 🔥'}];
+    function getReply(msg){const lower=msg.toLowerCase();for(const e of kb){if(e.keys.some(k=>lower.includes(k)))return e.ans;}return"Kapitan TUHOG is San Jose del Monte's go-to inihaw and barbecue spot. We serve charcoal-grilled favorites that bring people together with great food, honest prices, and a warm neighborhood vibe.";}
+    function addMsg(text,type){const div=document.createElement('div');div.className='chat-msg '+type;if(type==='bot'){div.innerHTML=`<div class="chat-msg-avatar"><svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" d="M3 21L21 3"/>
+          <rect x="7" y="14" width="3" height="3" rx="1"/>
+          <rect x="10" y="11" width="3" height="3" rx="1"/>
+          <rect x="13" y="8" width="3" height="3" rx="1"/>
+          <rect x="16" y="5" width="3" height="3" rx="1"/>
+          <path stroke-linecap="round" d="M7 16h3M10 13h3M13 10h3"/>
+        </svg></div><div class="chat-msg-bubble">${text}</div>`;}else{div.innerHTML=`<div class="chat-msg-bubble">${text}</div>`;}messagesEl.appendChild(div);messagesEl.scrollTop=messagesEl.scrollHeight;}
+    function showTyping(){const div=document.createElement('div');div.className='chat-msg bot';div.id='typingIndicator';div.innerHTML=`<div class="chat-msg-avatar"><svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" d="M3 21L21 3"/>
+          <rect x="7" y="14" width="3" height="3" rx="1"/>
+          <rect x="10" y="11" width="3" height="3" rx="1"/>
+          <rect x="13" y="8" width="3" height="3" rx="1"/>
+          <rect x="16" y="5" width="3" height="3" rx="1"/>
+          <path stroke-linecap="round" d="M7 16h3M10 13h3M13 10h3"/>
+        </svg></div><div class="chat-typing"><span></span><span></span><span></span></div>`;messagesEl.appendChild(div);messagesEl.scrollTop=messagesEl.scrollHeight;}
+    function hideTyping(){const el=document.getElementById('typingIndicator');if(el)el.remove();}
+    function handleSend(){const val=input.value.trim();if(!val)return;addMsg(val,'user');input.value='';showTyping();setTimeout(()=>{hideTyping();addMsg(getReply(val),'bot');},600);}
+    sendBtn.addEventListener('click',handleSend);input.addEventListener('keydown',e=>{if(e.key==='Enter')handleSend();});
+    quickBtns.querySelectorAll('.chat-quick-btn').forEach(btn=>{btn.addEventListener('click',()=>{const q=btn.dataset.q;addMsg(q,'user');showTyping();setTimeout(()=>{hideTyping();addMsg(getReply(q),'bot');},600);});});
+    setTimeout(()=>{if(hint)hint.style.display='none';},4000);})();
+
+    /* SCROLL FADE-IN */
+    (function () {
+      const STAGGER_STEP = 80;
+      const selectors = [
+        '.hero-left', '.hero-right',
+        '.about-img-wrap', '.about-content',
+        '.gallery-head', '.gallery-item', '.gallery-dots',
+        '.menu-head', '.menu-card', '.menu-nav',
+        '.testi-head', '.testi-card', '.testi-nav',
+        '.reservation-left', '.reservation-form-wrap',
+        '.map-section-head', '.map-wrap', '.map-actions', '.map-info-strip',
+        '.footer-brand', '.footer-col',
+        '.res-info-item',
+      ].join(',');
+
+      document.querySelectorAll(selectors).forEach(function (el) {
+        el.classList.add('fade-in');
+      });
+
+      function applyStagger(entries) {
+        const parentMap = new Map();
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          const parent = entry.target.parentElement;
+          if (!parentMap.has(parent)) parentMap.set(parent, []);
+          parentMap.get(parent).push(entry.target);
+        });
+
+        parentMap.forEach(function (siblings) {
+          siblings.forEach(function (el, i) {
+            if (el.classList.contains('visible')) return;
+            el.style.transitionDelay = (i * STAGGER_STEP) + 'ms';
+            el.classList.add('visible');
+            el.addEventListener('transitionend', function clearDelay() {
+              el.style.transitionDelay = '';
+              el.removeEventListener('transitionend', clearDelay);
+            });
+          });
+        });
+      }
+
+      const observer = new IntersectionObserver(applyStagger, {
+        threshold: 0.12,
+        rootMargin: '0px 0px -40px 0px'
+      });
+
+      document.querySelectorAll('.fade-in').forEach(function (el) {
+        observer.observe(el);
+      });
+    })();
+  </script>
+
+</body></html>
